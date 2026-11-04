@@ -222,7 +222,7 @@ class Recommendations(ScrollableContainer, PlaybackMixin):
         conn = get_connection()
         try:
             row = conn.execute(
-                "SELECT preview_path FROM candidate_tracks WHERE id = ?",
+                "SELECT preview_path FROM candidate_tracks WHERE id = %s",
                 (candidate_id,),
             ).fetchone()
             preview_path = row[0] if row else None

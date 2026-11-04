@@ -70,11 +70,11 @@ def insert_track_tags(
                 source
             )
             VALUES (
-                :entity_type,
-                :entity_id,
-                :tag,
-                :weight,
-                :source
+                %(entity_type)s,
+                %(entity_id)s,
+                %(tag)s,
+                %(weight)s,
+                %(source)s
             )
             ON CONFLICT(entity_type, entity_id, tag, source) DO UPDATE SET
                 weight = excluded.weight
@@ -113,7 +113,7 @@ def _get_library_tracks(conn) -> list[tuple[str, str, str]]:
         JOIN artists a ON a.id = (
             SELECT ta.artist_id FROM track_artists ta
             WHERE ta.track_id = t.id AND ta.role = 'artist'
-            ORDER BY ta.rowid LIMIT 1
+            ORDER BY ta.position LIMIT 1
         )
         """
     ).fetchall()

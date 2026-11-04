@@ -13,7 +13,7 @@ SUBSONIC_PASSWORD = os.environ["SUBSONIC_PASSWORD"]
 SUBSONIC_MUSIC_ROOT = os.environ["NAVIDROME_MUSIC_ROOT"]
 
 APP_CLIENT_NAME = "wreckommend"
-APP_DB_PATH = os.getenv("DB_PATH", str(PROJECT_ROOT / "data" / "wreckommend.db"))
+DATABASE_URL = os.environ["DATABASE_URL"]
 APP_PREVIEW_DIR = Path(
     os.getenv("PREVIEW_DIR", str(PROJECT_ROOT / "data" / "previews"))
 )

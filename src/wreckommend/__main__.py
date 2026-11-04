@@ -139,7 +139,7 @@ def cmd_nearest(args):
         entity_ids, _vectorizer, matrix = tags.vectorize_library(conn)
 
         row = conn.execute(
-            "SELECT id FROM tracks WHERE title LIKE ? LIMIT 1", (f"%{args.query}%",)
+            "SELECT id FROM tracks WHERE title ILIKE %s LIMIT 1", (f"%{args.query}%",)
         ).fetchone()
         if row is None:
             print(f"No track matching '{args.query}'")

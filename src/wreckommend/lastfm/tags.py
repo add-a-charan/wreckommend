@@ -138,7 +138,7 @@ def report_top_tags(conn, limit: int = 200) -> list[tuple[str, int]]:
         WHERE entity_type = 'library_track'
         GROUP BY tag
         ORDER BY n DESC
-        LIMIT ?
+        LIMIT %s
         """,
         (limit,),
     ).fetchall()
@@ -150,7 +150,7 @@ def get_cleaned_tags(conn, entity_type: str) -> dict[str, dict[str, float]]:
     artist_names = load_artist_names(conn)
     genre_whitelist = load_genre_whitelist(conn)
     rows = conn.execute(
-        "SELECT entity_id, tag, weight FROM track_tags WHERE entity_type = ?",
+        "SELECT entity_id, tag, weight FROM track_tags WHERE entity_type = %s",
         (entity_type,),
     ).fetchall()
 
@@ -231,9 +231,9 @@ def _track_label(conn, track_id: str) -> str:
         JOIN artists a ON a.id = (
             SELECT ta.artist_id FROM track_artists ta
             WHERE ta.track_id = t.id AND ta.role = 'artist'
-            ORDER BY ta.rowid LIMIT 1
+            ORDER BY ta.position LIMIT 1
         )
-        WHERE t.id = ?
+        WHERE t.id = %s
         """,
         (track_id,),
     ).fetchone()

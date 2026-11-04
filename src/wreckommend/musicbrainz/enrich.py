@@ -76,7 +76,7 @@ def enrich_artist_latin_names(conn, client: MusicBrainzClient) -> None:
             resolved += 1
             with conn:
                 conn.execute(
-                    "UPDATE artists SET musicbrainz_id = ?, latin_name = ? WHERE id = ?",
+                    "UPDATE artists SET musicbrainz_id = %s, latin_name = %s WHERE id = %s",
                     (mbid, latin_name, artist_id),
                 )
 

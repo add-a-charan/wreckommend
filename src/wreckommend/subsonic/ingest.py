@@ -24,7 +24,7 @@ def retrieve_album_tracks(client: SubsonicClient, album: dict) -> list:
 
 def get_stored_album_fingerprint(conn, album_id):
     row = conn.execute(
-        "SELECT song_count, duration FROM albums WHERE id = ?", (album_id,)
+        "SELECT song_count, duration FROM albums WHERE id = %s", (album_id,)
     ).fetchone()
     return tuple(row) if row else None
 
@@ -49,7 +49,7 @@ def insert_album(conn, album):
             id, name, artist, song_count, duration, last_ingested_at
         )
         VALUES (
-            :id, :name, :artist, :song_count, :duration, :last_ingested_at
+            %(id)s, %(name)s, %(artist)s, %(song_count)s, %(duration)s, %(last_ingested_at)s
         )
         ON CONFLICT(id) DO UPDATE SET
             name = excluded.name,
@@ -126,34 +126,34 @@ def insert_track(conn, song):
             raw_json
         )
         VALUES (
-            :id,
-            :title,
-            :album,
-            :album_id,
-            :year,
-            :track_number,
-            :disc_number,
-            :duration,
-            :bpm,
-            :bit_rate,
-            :bit_depth,
-            :sampling_rate,
-            :channels,
-            :explicit,
-            :play_count,
-            :user_rating,
-            :average_rating,
-            :track_gain,
-            :track_peak,
-            :path,
-            :musicbrainz_track_id,
-            :isrc,
-            :suffix,
-            :content_type,
-            :starred_at,
-            :created,
-            :last_played,
-            :raw_json
+            %(id)s,
+            %(title)s,
+            %(album)s,
+            %(album_id)s,
+            %(year)s,
+            %(track_number)s,
+            %(disc_number)s,
+            %(duration)s,
+            %(bpm)s,
+            %(bit_rate)s,
+            %(bit_depth)s,
+            %(sampling_rate)s,
+            %(channels)s,
+            %(explicit)s,
+            %(play_count)s,
+            %(user_rating)s,
+            %(average_rating)s,
+            %(track_gain)s,
+            %(track_peak)s,
+            %(path)s,
+            %(musicbrainz_track_id)s,
+            %(isrc)s,
+            %(suffix)s,
+            %(content_type)s,
+            %(starred_at)s,
+            %(created)s,
+            %(last_played)s,
+            %(raw_json)s
         )
         ON CONFLICT(id) DO UPDATE SET
             title = excluded.title,
@@ -187,7 +187,7 @@ def insert_track(conn, song):
     conn.execute(sql, song_dict)
 
 
-def _link_track_artist(conn, track_id, artist, role):
+def _link_track_artist(conn, track_id, artist, role, position):
     artist_dict = {"id": artist["id"], "name": artist["name"]}
     artist_sql = """
         INSERT INTO artists (
@@ -195,8 +195,8 @@ def _link_track_artist(conn, track_id, artist, role):
             name
         )
         VALUES (
-            :id,
-            :name
+            %(id)s,
+            %(name)s
         )
         ON CONFLICT(id) DO UPDATE SET
             name = excluded.name
@@ -207,29 +207,33 @@ def _link_track_artist(conn, track_id, artist, role):
         "track_id": track_id,
         "artist_id": artist["id"],
         "role": role,
+        "position": position,
     }
     track_artist_sql = """
         INSERT INTO track_artists (
             track_id,
             artist_id,
-            role
+            role,
+            position
         )
         VALUES (
-            :track_id,
-            :artist_id,
-            :role
+            %(track_id)s,
+            %(artist_id)s,
+            %(role)s,
+            %(position)s
         )
-        ON CONFLICT(track_id, artist_id, role) DO NOTHING
+        ON CONFLICT(track_id, artist_id, role) DO UPDATE SET
+            position = excluded.position
     """
     conn.execute(track_artist_sql, track_artist_dict)
 
 
 def insert_track_artists(conn, song):
-    for artist in song.get("artists", []):
-        _link_track_artist(conn, song["id"], artist, "artist")
+    for position, artist in enumerate(song.get("artists", [])):
+        _link_track_artist(conn, song["id"], artist, "artist", position)
 
-    for artist in song.get("albumArtists", []):
-        _link_track_artist(conn, song["id"], artist, "album_artist")
+    for position, artist in enumerate(song.get("albumArtists", [])):
+        _link_track_artist(conn, song["id"], artist, "album_artist", position)
 
 
 def insert_track_tags(conn, song):
@@ -251,11 +255,11 @@ def insert_track_tags(conn, song):
                 source
             )
             VALUES (
-                :entity_type,
-                :entity_id,
-                :tag,
-                :weight,
-                :source
+                %(entity_type)s,
+                %(entity_id)s,
+                %(tag)s,
+                %(weight)s,
+                %(source)s
             )
             ON CONFLICT(entity_type, entity_id, tag, source) DO UPDATE SET
                 weight = excluded.weight

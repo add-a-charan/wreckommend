@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS track_artists (
     track_id TEXT NOT NULL,
     artist_id TEXT NOT NULL,
     role TEXT CHECK(role IN ('artist', 'album_artist')) NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
 
     PRIMARY KEY (track_id, artist_id, role),
 
@@ -91,6 +92,9 @@ CREATE TABLE IF NOT EXISTS candidate_tracks (
     tag_score REAL,
     tag_score_nearest_track_id TEXT,
     tag_score_computed_at TEXT,
+
+    rank_score REAL,
+    last_shown_at TEXT,
 
     preview_url TEXT,
     preview_fetched_at TEXT,

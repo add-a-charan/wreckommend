@@ -68,7 +68,7 @@ A full pipeline is drivable outside the TUI via `python -m wreckommend`:
 
 ## Setup
 
-Requires Python ≥3.11, a running Navidrome server, and `mpv` installed for playback.
+Requires Python ≥3.11, a running Navidrome server, a running Postgres server, and `mpv` installed for playback.
 
 Create a `.env` in the project root with:
 
@@ -79,9 +79,12 @@ SUBSONIC_PASSWORD=
 NAVIDROME_MUSIC_ROOT=
 CONTACT_EMAIL=
 LASTFM_API_KEY=
+DATABASE_URL=postgresql://user:password@host:5432/wreckommend
 ```
 
-Optional overrides: `DB_PATH`, `PREVIEW_DIR`, `STREAM_CACHE_DIR` (default under `data/` in the project root).
+Optional overrides: `PREVIEW_DIR`, `STREAM_CACHE_DIR` (default under `data/` in the project root).
+
+If you have an existing `wreckommend.db` SQLite file from before the Postgres migration, run `python scripts/migrate_sqlite_to_postgres.py path/to/wreckommend.db` once to copy its data into `DATABASE_URL`.
 
 ```
 pip install -e .

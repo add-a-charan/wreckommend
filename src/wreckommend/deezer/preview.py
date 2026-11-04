@@ -36,8 +36,8 @@ def _persist_preview(conn, candidate_id: str, preview_url: str | None) -> None:
     conn.execute(
         """
         UPDATE candidate_tracks
-        SET preview_url = ?, preview_fetched_at = ?
-        WHERE id = ?
+        SET preview_url = %s, preview_fetched_at = %s
+        WHERE id = %s
         """,
         (preview_url, datetime.now(UTC).isoformat(), candidate_id),
     )
@@ -63,8 +63,8 @@ def _persist_download(conn, candidate_id: str, path: Path) -> None:
     conn.execute(
         """
         UPDATE candidate_tracks
-        SET preview_path = ?, preview_downloaded_at = ?
-        WHERE id = ?
+        SET preview_path = %s, preview_downloaded_at = %s
+        WHERE id = %s
         """,
         (str(path), datetime.now(UTC).isoformat(), candidate_id),
     )
@@ -97,7 +97,7 @@ def _undownloaded_previews(conn, limit: int) -> list[tuple[str, str, str, str]]:
         FROM candidate_tracks
         WHERE preview_url IS NOT NULL AND preview_path IS NULL
         ORDER BY tag_score DESC
-        LIMIT ?
+        LIMIT %s
         """,
         (limit,),
     ).fetchall()
@@ -141,7 +141,7 @@ def _unfetched_top_candidates(conn, limit: int) -> list[tuple[str, str, str]]:
         FROM candidate_tracks
         WHERE tag_score IS NOT NULL AND preview_fetched_at IS NULL
         ORDER BY tag_score DESC
-        LIMIT ?
+        LIMIT %s
         """,
         (limit,),
     ).fetchall()

@@ -13,7 +13,11 @@ DISLIKED_RATING_THRESHOLD = 2
 
 
 def get_similar_artists(
-    conn, client: LastfmClient, artist: str, limit: int = 15
+    conn,
+    client: LastfmClient,
+    artist: str,
+    limit: int = 15,
+    budget: cache.FetchBudget | None = None,
 ) -> dict:
     return cache.get_or_fetch(
         conn,
@@ -21,11 +25,16 @@ def get_similar_artists(
         "artist.getSimilar",
         (artist, str(limit)),
         lambda: client.get_similar_artists(artist, limit=limit),
+        budget=budget,
     )
 
 
 def get_artist_top_tracks(
-    conn, client: LastfmClient, artist: str, limit: int = 10
+    conn,
+    client: LastfmClient,
+    artist: str,
+    limit: int = 10,
+    budget: cache.FetchBudget | None = None,
 ) -> dict:
     return cache.get_or_fetch(
         conn,
@@ -33,11 +42,17 @@ def get_artist_top_tracks(
         "artist.getTopTracks",
         (artist, str(limit)),
         lambda: client.get_artist_top_tracks(artist, limit=limit),
+        budget=budget,
     )
 
 
 def get_similar_tracks(
-    conn, client: LastfmClient, artist: str, track: str, limit: int = 15
+    conn,
+    client: LastfmClient,
+    artist: str,
+    track: str,
+    limit: int = 15,
+    budget: cache.FetchBudget | None = None,
 ) -> dict:
     return cache.get_or_fetch(
         conn,
@@ -45,6 +60,7 @@ def get_similar_tracks(
         "track.getSimilar",
         (artist, track, str(limit)),
         lambda: client.get_similar_tracks(artist, track, limit=limit),
+        budget=budget,
     )
 
 
@@ -90,9 +106,9 @@ def _rated_library_tracks(conn) -> list[tuple[str, str]]:
         JOIN artists a ON a.id = (
             SELECT ta.artist_id FROM track_artists ta
             WHERE ta.track_id = t.id AND ta.role = 'artist'
-            ORDER BY ta.rowid LIMIT 1
+            ORDER BY ta.position LIMIT 1
         )
-        WHERE t.user_rating >= ?
+        WHERE t.user_rating >= %s
         """,
         (LIKED_RATING_THRESHOLD,),
     ).fetchall()
@@ -134,7 +150,7 @@ def insert_candidate_track(
             id, title, artist_name, artist_mbid, track_mbid, discovered_via, source, fetched_at
         )
         VALUES (
-            :id, :title, :artist_name, :artist_mbid, :track_mbid, :discovered_via, :source, :fetched_at
+            %(id)s, %(title)s, %(artist_name)s, %(artist_mbid)s, %(track_mbid)s, %(discovered_via)s, %(source)s, %(fetched_at)s
         )
         ON CONFLICT(id) DO UPDATE SET
             title = excluded.title,
@@ -153,11 +169,14 @@ def _find_candidate_artists(
     seeds: list[str],
     excluded: set[str],
     similar_per_seed: int,
+    budget: cache.FetchBudget | None = None,
 ) -> dict[str, tuple[str, str]]:
     found: dict[str, tuple[str, str]] = {}
     for seed in seeds:
         try:
-            response = get_similar_artists(conn, client, seed, limit=similar_per_seed)
+            response = get_similar_artists(
+                conn, client, seed, limit=similar_per_seed, budget=budget
+            )
         except RuntimeError as e:
             print(f"FAILED similar-artists for '{seed}': {e}")
             continue
@@ -179,12 +198,13 @@ def _find_candidate_tracks(
     seed_tracks: list[tuple[str, str]],
     excluded: set[str],
     similar_per_seed: int,
+    budget: cache.FetchBudget | None = None,
 ) -> dict[str, tuple[str, str, str | None, str | None, str]]:
     found: dict[str, tuple[str, str, str | None, str | None, str]] = {}
     for title, artist in seed_tracks:
         try:
             response = get_similar_tracks(
-                conn, client, artist, title, limit=similar_per_seed
+                conn, client, artist, title, limit=similar_per_seed, budget=budget
             )
         except RuntimeError as e:
             print(f"FAILED similar-tracks for '{artist} - {title}': {e}")
@@ -223,7 +243,8 @@ def _insert_and_tag_candidate(
     track_mbid: str | None,
     discovered_via: str,
     source: str,
-) -> None:
+    budget: cache.FetchBudget | None = None,
+) -> str:
     with conn:
         insert_candidate_track(
             conn,
@@ -235,7 +256,9 @@ def _insert_and_tag_candidate(
             discovered_via=discovered_via,
             source=source,
         )
-    tag_entity(conn, client, "candidate_track", candidate_id, artist_name, title)
+    return tag_entity(
+        conn, client, "candidate_track", candidate_id, artist_name, title, budget=budget
+    )
 
 
 def discover_candidates(
