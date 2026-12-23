@@ -145,7 +145,9 @@ class LibraryRepository:
         return self._upsert("genres", genre.model_dump(), "name")
 
     def upsert_user(self, user: User) -> int:
-        return self._upsert("users", user.model_dump(), "navidrome_username")
+        return self._upsert(
+            "users", user.model_dump(exclude_unset=True), "navidrome_username"
+        )
 
     def set_album_artists(self, album_id: int, artist_ids: list[int]) -> None:
         self._set_relationships(
